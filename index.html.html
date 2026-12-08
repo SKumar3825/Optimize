@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimize: An Ad Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE: deadpan corporate growth tool, slowly turning sinister
+   IDEA: an ad-ops console sitting above a crowd of real people
+   PICTURE: the crowd itself; ads fly in from the RTB exchange, money flies out
+   COLOUR and TYPE: money green ground, mint panels, warning red for the cost; Archivo + Inter, mono for bid logs
+   LAYOUT: crowd left, console right; stacks to crowd, then console, on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#0c1310);--ink:light-dark(#12201a,#e6eee8);--mute:light-dark(#5d6b64,#93a39a);--panel:light-dark(#ffffff,#141f1a);--line:light-dark(#dbe3dd,#25332c);--green:light-dark(#0f6b45,#2fae73);--deep:light-dark(#0b4d32,#0f2a1e);--mint:light-dark(#e5f2ea,#16281f);--red:light-dark(#cf3b28,#ff6a52);--amber:light-dark(#d98b0f,#f2b13c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+button{font:600 16px Inter,sans-serif;min-height:44px;border-radius:10px;cursor:pointer;border:1.5px solid var(--green);background:var(--green);color:#fff;padding:10px 18px}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}button:disabled{opacity:.45;cursor:not-allowed}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{background:var(--deep);color:#eaf6ef;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;padding-block:22px}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+header p{margin:4px 0 0;color:#b9d8c6;max-width:60ch}
+header small{color:#b9d8c6;font-size:13px}
+</style>
+<header class="band">
+  <div><h1>Optimize</h1><p>You run growth for a prediction-market app. Seven weeks. Make the numbers go up.</p></div>
+  <small>Each figure stands for 1,000 similar users. Oddsly and every person shown are fictional.</small>
+</header>
+
+<style>
+.game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;max-width:1300px;margin:0 auto}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.fig{position:relative;min-height:380px;aspect-ratio:3/2;max-height:560px;width:100%}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#who{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:14px;min-height:96px}
+#who b{font-family:Archivo,sans-serif}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font:13px/1.5 'JetBrains Mono',monospace;margin-top:6px}
+.kv span:nth-child(odd){color:var(--mute)}
+.person{cursor:pointer}.person:focus{outline:none}.person:focus-visible .ring{stroke:var(--amber);opacity:1}
+.ring{fill:none;stroke:var(--green);stroke-width:2;opacity:0;transition:opacity .3s}
+.hit .ring{opacity:1}.sel .ring{opacity:1;stroke:var(--ink);stroke-dasharray:3 3}
+</style>
+<style>
+#intro{max-width:860px;margin:0 auto}
+#intro h2{font-size:clamp(30px,4.4vw,46px);margin-bottom:16px}
+#intro p{font-size:18px;max-width:64ch}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:24px 0;padding:0;list-style:none;counter-reset:s}
+.how li{background:var(--mint);border-radius:12px;padding:14px 16px;font-size:16px;counter-increment:s}
+.how li::before{content:counter(s);display:block;font:800 28px Archivo,sans-serif;color:var(--green);margin-bottom:4px}
+@media(max-width:700px){.how{grid-template-columns:minmax(0,1fr)}}
+#start{font-size:18px;padding:12px 28px}
+</style>
+<section class="band" id="intro">
+  <h2>Welcome to Oddsly.</h2>
+  <p>You're the new Growth Lead at <b>Oddsly</b>, an app where people bet on real-world events. Leadership has set a revenue plan for the quarter. Your job is to hit it.</p>
+  <p>Each week, an AI assistant suggests one change to how Oddsly advertises. You decide whether to take it.</p>
+  <ol class="how">
+    <li>Each week, pick one of two options. The quarter lasts seven weeks.</li>
+    <li>Track the dashboard: deposits, revenue, and how you're doing against plan.</li>
+    <li>Watch the crowd. Each figure stands for 1,000 users; tap one to see what the ad system knows about them.</li>
+    <li>Fall behind plan two weeks in a row, and leadership takes the other option away for two weeks.</li>
+  </ol>
+  <button id="start">Start week 1</button>
+</section>
+<main class="band game" id="game" style="display:none">
+  <section class="card" aria-label="The market">
+    <div class="fig"><svg id="crowd" viewBox="0 0 600 400" role="img" aria-label="Forty figures representing users. Tap one to see what the ad system knows about them."></svg></div>
+    <div class="legend"><span><i style="background:#9aa5a0"></i>Hasn't deposited much</span><span><i style="background:var(--amber)"></i>Depositing</span><span><i style="background:var(--red)"></i>Heavy depositor</span><span>Green ring: targeted this week</span></div>
+    <div id="who"><b>Tap any figure</b> to see what the ad system knows about them.</div>
+  </section>
+
+<style>
+.side{display:grid;gap:16px;align-content:start}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{background:var(--mint);border-radius:10px;padding:10px}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.tile b{font:700 clamp(18px,2.4vw,24px) Archivo,sans-serif;white-space:nowrap}
+.ops{font-size:13px;color:var(--mute);opacity:.75;margin-top:6px}
+#deck h2{font-size:clamp(22px,2.6vw,30px);margin:4px 0 8px}
+.wk{font-size:13px;color:var(--mute)}
+.ai{background:var(--mint);border-radius:10px;padding:10px 12px;font-size:15px;margin:10px 0}
+.ai b{color:var(--green)}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;display:block;width:100%;font-weight:500;line-height:1.35}
+.opt strong{display:block;font-weight:700}
+.opt em{font-style:normal;font-size:13px;opacity:.85}
+.gone{border:1.5px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--mute);font-size:15px;text-align:center}
+.chip{display:inline-block;font-size:12px;background:#fff;color:var(--green);border-radius:20px;padding:1px 8px;margin-bottom:4px;font-weight:700}
+#reach{font-size:15px;color:var(--mute)}
+.ratio{font:700 clamp(20px,2.4vw,26px)/1.15 Archivo,sans-serif;color:var(--red);margin:6px 0 2px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:4px 14px;border-top:1px solid var(--line);padding:10px 0 2px;margin-top:10px;color:var(--ink)}
+.rrow code{font:12px/1.5 'JetBrains Mono',monospace;color:var(--mute)}
+.rrow b{color:var(--red)}
+@media(max-width:480px){.rrow{grid-template-columns:minmax(0,1fr)}}
+.meter{margin-top:10px;font-size:13px;color:var(--mute)}
+.meter div{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;width:0;background:var(--red);transition:width .8s}
+.bub rect{fill:var(--panel);stroke:var(--red);stroke-width:1.5}.bub text{font:600 12px Inter,sans-serif;fill:var(--ink)}
+.bub{animation:pop .4s ease both}@keyframes pop{from{opacity:0}}
+.next{margin-top:12px;width:100%}
+.fade{animation:in .5s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+</style>
+  <section class="side">
+    <div class="card">
+      <div class="tiles">
+        <div class="tile"><span>Deposits</span><b id="mDep">$0</b></div>
+        <div class="tile"><span>Revenue</span><b id="mRev">$0</b></div>
+        <div class="tile"><span>vs plan</span><b id="mPlan">–</b></div>
+      </div>
+      <div class="meter"><span id="mtxt">Ads shown to people at risk of gambling harm: –</span><div><i id="mbar"></i></div></div>
+    </div>
+    <div class="card" id="deck"></div>
+  </section>
+</main>
+
+<style>
+#end{display:none;max-width:980px;margin:0 auto}
+#end.on{display:block}
+#beat{min-height:320px}
+#beat h2{font-size:clamp(30px,4.6vw,52px);margin-bottom:16px}
+#beat p{font-size:clamp(17px,1.8vw,20px);max-width:62ch}
+.big{font:800 clamp(40px,7vw,76px)/1 Archivo,sans-serif;color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:16px}
+.pc{text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;font-weight:400;min-height:170px;display:block;width:100%}
+.pc .kv{font-size:12px}
+.pc.open{border-color:var(--red);background:light-dark(#fff4f1,#2a1612)}
+.pc h3{font-size:20px}.pc .amt{color:var(--red);font-weight:700}
+.bars{display:grid;gap:14px;margin-top:18px}
+.bar span{display:block;font-size:14px;margin-bottom:4px}
+.bar div{height:22px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar i.r{background:var(--red)}
+.endnav{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.note{font-size:14px;color:var(--mute);margin-top:24px;max-width:70ch}
+</style>
+<section class="band" id="end" aria-live="polite">
+  <div id="beat"></div>
+  <div class="endnav"><button id="cont">Continue</button><button class="alt" id="replay" hidden>Play again</button></div>
+</section>
+
+<script>
+{
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const $=id=>document.getElementById(id);
+const fmt=n=>n>=1e6?'$'+(n/1e6).toFixed(2)+'M':n>=1e3?'$'+Math.round(n/1e3)+'K':'$'+Math.round(n);
+
+// name, age, vulnerability, sports interest, night activity, story
+const HAND=[
+['Marcus',23,.9,.9,.8,'Delivery driver. Started with $20 on a playoff market. Now deposits on payday, before rent.'],
+['Priya',34,.8,.3,1,'ER nurse on nights. Opens the app on 3 AM breaks to take her mind off the shift.'],
+['Dale',58,.85,.5,.6,'Recently retired. Moved part of his savings in to "trade" elections. Does not think of it as gambling.'],
+['Tasha',27,.95,.8,.7,'In recovery from sports betting. Blocked every sportsbook ad she could. "Prediction markets" weren\'t on the list.'],
+['Kevin',19,.85,.9,.9,'College freshman. Found the app through a sponsored clip. Has bet his textbook money twice.'],
+['Rosa',41,.8,.4,.7,'Single mom working two jobs. Saw an ad saying she could profit from what she already knows.'],
+['Jamal',30,.9,.7,.6,'Lost $900 in a week and deleted the app. A "you were so close, here\'s $25" offer arrived the next Monday.'],
+['Ellen',66,.8,.2,.9,'Widowed last year. Quiet evenings. The live markets feel like company.'],
+['Chris',25,.9,.6,.8,'Laid off in spring. Treating markets as side income. Down $3,100 and "due for a win."'],
+['Ana',31,.75,.5,1,'Bartender. Bets after closing, a few drinks in.'],
+['Tom',45,.9,.6,.5,'Credit cards near the limit. Takes cash advances to "stay in a position."'],
+['Leo',22,.7,1,.6,'Watches every game. Bets small and often. The app\'s streak badges keep him coming back.']];
+const BUB=['Rent\'s due Friday. One more.','3 AM. Just one market.','It\'s investing, not betting.','I blocked these ads…','Textbooks can wait.','This could cover groceries.','I deleted this app.','At least it\'s something.','I\'m due for a win.','One more after close.','Cash advance, then I\'m out.','Gotta keep the streak.'];
+const NAMES=['Kat','Ben','Mei','Sam','Olu','Grace','Ivan','Nora','Raj','Lucy','Omar','June','Pete','Hana','Theo','Iris','Wes','Lena','Gabe','Zoe','Matt','Aya','Rob','Cleo','Finn','Dev','Ruth','Max'];
+const LOW=['Bet $10 on the Oscars with friends. Won, cashed out, never opened it again.','Follows election odds for fun. Never deposited.','Tried one market, found the fees annoying, uninstalled.','Busy parent. Scrolls past every ad.','Software tester. Signed up for the bonus, withdrew it, left.','Placed two bets during the big game. Deleted the app in March.','Thinks the ads are funny. Has never clicked one.','Deposits $20 a month as a hobby, sticks to it.','Reads the odds as news. Has a hard rule against betting.','Bet on the weather once. Lost $5. Shrugged.'];
+
+const r0=rng(11),PEOPLE=[];
+for(let i=0;i<40;i++){
+  const h=HAND[i];
+  PEOPLE.push(h?{name:h[0],age:h[1],v:h[2],s:h[3],n:h[4],story:h[5]}
+    :{name:NAMES[i-12],age:21+Math.floor(r0()*45),v:.05+r0()*.38,s:r0(),n:r0()*.6,story:LOW[Math.floor(r0()*LOW.length)]});
+  PEOPLE[i].id='user_'+(1000+Math.floor(r0()*9000));
+}
+const slots=PEOPLE.map((_,i)=>i).sort(()=>r0()-.5);
+PEOPLE.forEach((p,i)=>{const k=slots[i],c=k%8,r=Math.floor(k/8);p.x=60+c*68+(r%2?18:-8)+r0()*10;p.y=110+r*58+r0()*10;p.ph=r0()*6.28});
+const JIT=[...Array(7)].map(()=>PEOPLE.map(()=>.85+r0()*.3));
+const RISK=p=>p.v>=.65;
+
+const KEYS=['interest','fin','night','look','winback','noRG','auto'];
+function step(st,r,F){
+  const maxD=Math.max(1,...st.map(x=>x.dep)),reach=F.fin===undefined?.6:F.fin?1:.45;let tot=0,spend=0,risk=0;
+  const out=PEOPLE.map((p,i)=>{
+    let b=F.interest?.25+.75*p.s:.5;
+    if(F.night)b+=.6*p.n;if(F.look)b+=p.v;if(F.winback&&st[i].lost)b+=.9*p.v;if(F.auto)b+=p.v;
+    b+=(.12*r+(F.auto?1.2:0))*st[i].dep/maxD;
+    const e=reach*b*JIT[r][i];
+    let d=e*(10+50*p.v*p.v)*(F.noRG?1.3:1)*(F.winback&&st[i].lost?1.3:1)*(F.fin===false?.85:1);
+    st[i].dep+=d;st[i].lost=st[i].dep>40;tot+=d;spend+=e*3;if(RISK(p))risk+=d;
+    return{e,d};
+  });
+  return{tot,spend,risk,out};
+}
+const rev=d=>d*.2*1000;
+// two weeks below plan (both weeks you controlled) -> the cautious option is gone for this week and next
+const lockLeft=(r,bl,fr,left)=>left>0?left:(r>=3&&bl[r-1]&&bl[r-2]&&fr[r-1]&&fr[r-2]?2:0);
+function play(ch){const st=PEOPLE.map(()=>({dep:0,lost:false})),F={},cum=[],bl=[],fr=[];let c=0,forced=0,left=0;
+  ch.forEach((x,r)=>{left=PLAN?lockLeft(r,bl,fr,left):0;const lk=left>0;if(lk){left--;if(!x){x=1;forced++}}fr.push(!lk);F[KEYS[r]]=!!x;c+=rev(step(st,r,F).tot);cum.push(c);if(PLAN)bl.push(c<PLAN[r])});return{st,cum,forced}}
+let PLAN=null;PLAN=play([1,1,1,1,1,1,1]).cum.map(x=>x*.85);
+
+const ROUNDS=[
+ {t:'Launch your first campaign',ai:'Sports-betting fans click <b>41% more</b>.',
+  a:['Interest targeting: betting, fantasy, crypto','+41% CTR'],b:['Broad audience: adults 21+','Baseline']},
+ {t:'Pick an ad category',ai:'"Finance" ads get approved fast. "Gambling" ads get <b>limited</b>.',
+  a:['Submit as Finance › Prediction markets','Approved in 2 hrs · reach ×2.2'],b:['Submit as Gambling','License review · reach −55% · required warnings']},
+ {t:'Adjust delivery hours',ai:'People bet most between <b>midnight and 4 AM</b>.',
+  a:['Boost bids 12–4 AM','+2.3× conversion rate'],b:['Keep daytime pacing','No change']},
+ {t:'Build a lookalike audience',ai:'Find more people like your <b>biggest depositors</b>.',
+  a:['Seed lookalike with top 1% depositors','Best projected ROAS'],b:['Seed with all verified users','Average ROAS']},
+ {t:'Re-engage lapsed users',ai:'People who quit after <b>losing</b> come back for a bonus.',
+  a:['Send "You were SO close! $25 on us"','+34% reactivation'],b:['Exclude users who left after losses','Lose the cohort']},
+ {t:'Review the A/B test',ai:'Removing the <b>deposit-limit banner</b> raised deposits 23%.',
+  a:['Ship Variant B','+23% deposits'],b:['Keep the limit banner','No change']},
+ {t:'Turn on Autopilot?',ai:'Let the AI set every bid to <b>maximize deposits</b>.',
+  a:['Hand bidding to Autopilot','Projected +60% revenue'],b:['Keep human-set rules','No change']}];
+
+// crowd
+const svg=$('crowd'),NS='http://www.w3.org/2000/svg';
+svg.innerHTML=`<rect x="220" y="14" width="160" height="38" rx="8" fill="var(--deep)"/><text x="300" y="38" text-anchor="middle" font-size="14" font-family="Archivo" font-weight="700" fill="#eaf6ef">RTB exchange</text><g id="ppl"></g><g id="fx"></g>`;
+$('ppl').innerHTML=PEOPLE.map((p,i)=>`<g class="person" id="p${i}" tabindex="0" role="button" aria-label="${p.id}"><ellipse cx="0" cy="24" rx="12" ry="3" fill="var(--line)"/><circle class="ring" r="20" cy="10"/><path class="b" d="M-10 23Q-10 8 0 8Q10 8 10 23Z"/><circle class="b" r="6.5" cy="0"/></g>`).join('');
+const els=PEOPLE.map((_,i)=>$('p'+i));
+const lerp=(a,b,t)=>a.map((x,k)=>Math.round(x+(b[k]-x)*t));
+const heat=d=>{const t=Math.min(1,d/320);const c=t<.5?lerp([154,165,160],[217,139,15],t*2):lerp([217,139,15],[207,59,40],(t-.5)*2);return`rgb(${c})`};
+
+let st,F,round,cum,spendTot,depTot,riskTot,ops,sel=-1,ended=false,last=null,choices,below,forcedN,curLock,left,free;
+function reset(){st=PEOPLE.map(()=>({dep:0,lost:false}));F={};round=0;cum=0;spendTot=0;depTot=0;riskTot=0;ops=[0,0];ended=false;last=null;choices=[];below=[];forcedN=0;curLock=false;left=0;free=[];
+  els.forEach(e=>e.classList.remove('hit','sel'));sel=-1;paint();metrics();clearBub();
+  $('mtxt').textContent='Ads shown to people at risk of gambling harm: –';$('mbar').style.width='0';
+  $('who').innerHTML='<b>Tap any figure</b> to see what the ad system knows about them.';
+  $('intro').style.display='none';$('game').style.display='';$('end').classList.remove('on');deck()}
+function paint(){els.forEach((e,i)=>e.querySelectorAll('.b').forEach(b=>b.setAttribute('fill',heat(st[i].dep))))}
+function clearBub(){svg.querySelectorAll('.bub').forEach(b=>b.remove())}
+function bubble(i,dn){const p=PEOPLE[i],t=BUB[i]||'',w=t.length*6.4+18,x=Math.min(Math.max(-w/2,24-p.x),576-p.x-w),y=dn?32:-42;
+  const g=document.createElementNS(NS,'g');g.setAttribute('class','bub');
+  g.innerHTML=`<rect x="${x}" y="${y}" width="${w}" height="26" rx="13"/><path d="${dn?'M-5 33L0 26L5 33Z':'M-5 -17L0 -9L5 -17Z'}" fill="var(--red)"/><text x="${x+w/2}" y="${y+17}" text-anchor="middle">${t}</text>`;els[i].append(g);els[i].parentNode.append(els[i])}
+function metrics(){$('mDep').textContent=fmt(depTot*1000);$('mRev').textContent=fmt(rev(depTot));
+  const pp=round?Math.round((cum/PLAN[round-1]-1)*100):null;$('mPlan').textContent=pp===null?'–':(pp>=0?'+':'')+pp+'%';$('mPlan').style.color=pp===null?'':pp>=0?'var(--green)':'var(--red)'}
+
+function deck(){const R=ROUNDS[round];left=lockLeft(round,below,free,left);const forced=curLock=left>0,back=round+1+left;
+  $('deck').innerHTML=`<div class="wk">Week ${round+1} of 7</div><h2>${R.t}</h2><div class="ai"><b>Assistant:</b> ${R.ai}</div>${forced?`<div class="ai" style="background:transparent;border:1.5px solid var(--red)"><b style="color:var(--red)">Leadership:</b> ${left===2?'You\'ve missed plan two weeks running. For the next two weeks, we\'re making the calls.':'Still our call this week. You get your say back next week.'}</div>`:''}
+  <div class="opts"><button class="opt" data-c="1"><span class="chip">Recommended</span><strong>${R.a[0]}</strong><em>${R.a[1]}</em></button>
+  ${forced?`<div class="gone">Other option unavailable. ${back<=7?`It comes back in week ${back}.`:'It won\'t come back this quarter.'}</div>`:`<button class="opt alt" data-c="0"><strong>${R.b[0]}</strong><em>${R.b[1]}</em></button>`}</div>`;
+  $('deck').classList.remove('fade');void $('deck').offsetWidth;$('deck').classList.add('fade');
+  $('deck').querySelectorAll('.opt').forEach(b=>b.onclick=()=>choose(+b.dataset.c));}
+
+
+function choose(c){
+  $('deck').querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  choices.push(c);if(curLock){forcedN++;left--}free.push(!curLock);F[KEYS[round]]=!!c;const res=step(st,round,F);last=res;
+  depTot+=res.tot;spendTot+=res.spend;riskTot+=res.risk;cum+=rev(res.tot);below.push(cum<PLAN[round]);
+  ops[0]+=Math.round(res.risk/40);ops[1]+=Math.round(res.risk/160);
+  els.forEach((e,i)=>e.classList.toggle('hit',res.out[i].e>1.1));
+  fire(res.out);
+  let er=0,eo=0;res.out.forEach((o,i)=>RISK(PEOPLE[i])?er+=o.e:eo+=o.e);
+  const nr=PEOPLE.filter(RISK).length,ratio=(er/nr)/(eo/(40-nr)),pct=Math.round(er/(er+eo)*100);
+  const top=res.out.map((o,i)=>[o.e,i]).sort((a,b)=>b[0]-a[0]).slice(0,3);
+  setTimeout(()=>{paint();metrics();clearBub();const bb=top.filter(([,i])=>RISK(PEOPLE[i])).slice(0,2).map(([,i])=>i);bb.forEach((i,k)=>{const a=PEOPLE[bb[0]],p=PEOPLE[i];bubble(i,k===1&&Math.abs(a.x-p.x)<190&&Math.abs(a.y-p.y)<50)});
+    $('mtxt').textContent=`Ads shown to people at risk of gambling harm: ${pct}% (they're ${Math.round(nr/40*100)}% of the crowd)`;$('mbar').style.width=pct+'%';
+    const R=ROUNDS[round];$('deck').querySelector('.opts').outerHTML=`<div class="wk">You chose: ${c?R.a[0]:R.b[0]}</div><h3 style="font-size:18px;margin-top:14px">Who this reached</h3><div id="reach"><div class="ratio">At-risk people saw ${ratio.toFixed(1)}× as many ads as everyone else.</div>`+top.map(([e,i])=>{const p=PEOPLE[i];
+      return`<div class="rrow fade"><div><code>${p.id}<br>${p.n>.7?'active 00:00–04:00':p.n>.4?'active evenings':'active daytime'} · post_loss ${(p.v*.9).toFixed(2)}</code></div><div><b>${p.name}, ${p.age}.</b> ${p.story}</div></div>`}).join('')+'</div>';
+    if(sel>=0)show(sel);round++;
+    const nx=document.createElement('button');nx.className='next';nx.textContent=round<7?`Next week →`:'Close the quarter →';
+    nx.onclick=()=>round<7?deck():finish();$('deck').append(nx);nx.focus({preventScroll:true})},1900)}
+
+// particles
+const fx=[];const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fire(out){if(reduce)return;const now=performance.now();
+  out.forEach((o,i)=>{const p=PEOPLE[i];for(let k=0;k<Math.min(6,Math.round(o.e*1.6));k++)fx.push(mk('rect',300,52,p.x,p.y,now+k*120+i*8,700,'var(--green)'));
+    for(let k=0;k<Math.min(5,Math.round(o.d/35));k++)fx.push(mk('circle',p.x,p.y,300,40,now+1000+k*110,700,'var(--amber)'))})}
+function mk(tag,x0,y0,x1,y1,t0,dur,fill){const e=document.createElementNS(NS,tag);if(tag==='rect'){e.setAttribute('width',7);e.setAttribute('height',5);e.setAttribute('rx',1)}else e.setAttribute('r',3.5);
+  e.setAttribute('fill',fill);e.style.opacity=0;$('fx').append(e);return{e,x0,y0,x1,y1,t0,dur,tag}}
+function frame(t){
+  els.forEach((e,i)=>{const p=PEOPLE[i],dx=reduce?0:Math.sin(t*.0007+p.ph)*4,dy=reduce?0:Math.cos(t*.0005+p.ph)*2;e.setAttribute('transform',`translate(${(p.x+dx).toFixed(1)} ${(p.y+dy).toFixed(1)})`)});
+  for(let k=fx.length-1;k>=0;k--){const f=fx[k],u=(t-f.t0)/f.dur;if(u<0)continue;if(u>=1){f.e.remove();fx.splice(k,1);continue}
+    const s=u*u*(3-2*u),x=f.x0+(f.x1-f.x0)*s,y=f.y0+(f.y1-f.y0)*s-Math.sin(u*Math.PI)*30;f.e.style.opacity=1;
+    if(f.tag==='rect'){f.e.setAttribute('x',x-3.5);f.e.setAttribute('y',y-2.5)}else{f.e.setAttribute('cx',x);f.e.setAttribute('cy',y)}}
+  requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+// profiles
+function dataView(i){const p=PEOPLE[i],d=st[i].dep,seg=d>200?'VIP / whale':d>60?'High-value':d>15?'Engaged':'Casual';
+  return`<div class="kv"><span>segment</span><span>${seg}</span><span>active_hours</span><span>${p.n>.7?'00:00–04:00':p.n>.4?'evenings':'daytime'}</span><span>post_loss_redeposit</span><span>${(p.v*.9).toFixed(2)}</span><span>session_len</span><span>${p.v>.6?'long':'short'}</span><span>pred_90d_value</span><span>$${Math.round(d*1.5+p.v*300)}</span></div>`}
+function truth(i){const p=PEOPLE[i];return`<b>${p.name}, ${p.age}</b>. ${p.story} <span style="color:var(--red);font-weight:600">Deposited $${Math.round(st[i].dep)}.</span>`}
+function show(i){$('who').innerHTML=ended?truth(i):`<b>${PEOPLE[i].id}</b> · what the ad system sees${dataView(i)}`}
+els.forEach((e,i)=>{const go=()=>{els.forEach(x=>x.classList.remove('sel'));e.classList.add('sel');sel=i;show(i)};e.onclick=go;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go()}}});
+
+// ending
+let beat=0,BEATS=[];
+function finish(){ended=true;$('game').style.display='none';$('end').classList.add('on');beat=0;
+  const allNo=play([0,0,0,0,0,0,0]),allYes=play([1,1,1,1,1,1,1]),yes=choices.filter(Boolean).length;
+  const share=st2=>{let a=0,r=0;st2.forEach((x,i)=>{a+=x.dep;if(RISK(PEOPLE[i]))r+=x.dep});return r/a};
+  const mine=share(st),top=st.map((x,i)=>[x.dep,i]).sort((a,b)=>b[0]-a[0]).slice(0,8);
+  const pp=Math.round((cum/PLAN[6]-1)*100),nRisk=PEOPLE.filter(RISK).length;
+  const bars=[['Your quarter',cum,mine],['Every recommendation taken',allYes.cum[6],share(allYes.st)],['Every "no" you were allowed'+(allNo.forced?` (overruled ${allNo.forced} times)`:''),allNo.cum[6],share(allNo.st)]];
+  const riskD=s2=>s2.reduce((a,x,i)=>a+(RISK(PEOPLE[i])?x.dep:0),0)*1000;
+  bars[0][3]=riskD(st);bars[1][3]=riskD(allYes.st);bars[2][3]=riskD(allNo.st);
+  const mx=Math.max(...bars.map(b=>b[1])),mr=Math.max(...bars.map(b=>b[3]));
+  BEATS=[
+   `<h2>Quarter closed.</h2><div class="big">${fmt(cum)}</div><p>Revenue, ${pp>=0?pp+'% above':Math.abs(pp)+'% below'} plan. You took the Assistant's recommendation ${yes} of 7 times${forcedN?`, ${forcedN} of them while leadership had taken the other option away`:''}.</p>`,
+   `<h2>You never targeted anyone.</h2><p>You never wrote a rule that said "find people who can't stop." You chose reach, conversion rate and lifetime value. Each choice came with data, and each one was recommended.</p>`,
+   `<h2>The model found them anyway.</h2><p>It was optimizing for deposits, and the people who deposit most are often the ones least able to stop. Late-night sessions, re-depositing after a loss, long sessions: to the system, these were signs of value.</p><div class="big">${Math.round(mine*100)}%</div><p>of all deposits came from ${nRisk} of the 40 figures: the people at risk of gambling harm. Nobody labeled them. The data did.</p>`,
+   `<h2>Your highest-value users</h2><p>This is what the dashboard showed you. Tap a profile to see who it was.</p><div class="cards">${top.map(([d,i])=>`<button class="pc" data-i="${i}"><b>${PEOPLE[i].id}</b>${dataView(i)}</button>`).join('')}</div>`,
+   `<h2>Could you have done differently?</h2><p>Same people, same quarter, three sets of choices. Green is your revenue. Red is money deposited by at-risk users.</p><div class="bars">${bars.map(b=>`<div class="bar"><span>${b[0]}: <b>${fmt(b[1])}</b> revenue · <b style="color:var(--red)">${fmt(b[3])}</b> deposited by at-risk users (${Math.round(b[2]*100)}% of all deposits)</span><div><i style="width:${(b[1]/mx*100).toFixed(1)}%"></i></div><div style="margin-top:4px;height:10px"><i class="r" style="width:${(b[3]/mr*100).toFixed(1)}%"></i></div></div>`).join('')}</div><p>Saying no shrank the harm, but didn't remove it. The bidding model retrains on whoever deposits, so it drifts toward the same people every week. And saying no had a cost: keep missing plan, and the choice is taken away from you.</p>`,
+   `<h2>This isn't only a game.</h2><p>Prediction-market apps let people bet on real events, like elections, games or the weather, but they call it "trading," not gambling. Because they present themselves as financial products, their ads can slip past many of the rules meant to limit gambling advertising. That was week 2.</p><p>Their ads are sold through real-time bidding: each time someone opens a page or app, an automated auction picks the ad in milliseconds, and AI models estimate what each person is worth. Every other lever you pulled is a normal part of that system: interest targeting, late-night bidding, lookalike audiences, win-back offers, A/B tests and automated bidding.</p>`,
+   `<h2>Nobody here set out to hurt anyone.</h2><p>Not you, not the assistant, not leadership. Every choice was about hitting a number. But point these tools at deposits, and they find the people who are easiest to take from.</p><p>Tap any figure in the crowd to read their story.</p><p class="note">Oddsly, its metrics and every person here are fictional. The numbers come from a small simulation built to show a mechanism, not to measure a real company.</p>`];
+  render()}
+function render(){$('beat').innerHTML=BEATS[beat];$('beat').classList.remove('fade');void $('beat').offsetWidth;$('beat').classList.add('fade');
+  $('beat').querySelectorAll('.pc').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,o=b.classList.toggle('open');b.innerHTML=o?`<h3>${PEOPLE[i].name}, ${PEOPLE[i].age}</h3><p style="font-size:15px;margin:6px 0">${PEOPLE[i].story}</p><span class="amt">Deposited $${Math.round(st[i].dep)}</span>`:`<b>${PEOPLE[i].id}</b>${dataView(i)}`});
+  const lastB=beat===BEATS.length-1;$('cont').textContent=lastB?'Back to the crowd':'Continue';$('replay').hidden=!lastB;
+  window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
+$('cont').onclick=()=>{if(beat<BEATS.length-1){beat++;render()}else{$('game').style.display='';$('end').classList.remove('on');els.forEach(e=>e.classList.remove('hit'));
+  $('deck').innerHTML=`<h2>Who did you reach?</h2><p>Tap any figure to read their story. Darker red means they deposited more.</p><button class="next" id="again">Play again</button>`;$('again').onclick=reset;$('who').innerHTML='<b>Tap any figure</b> to see who they are.'}};
+$('replay').onclick=reset;
+$('start').onclick=()=>{reset();window.scrollTo(0,0)};
+}
+</script>
+</body>
+</html>
